@@ -138,6 +138,7 @@ class LocalStorage:
         completed_data: dict[str, Any] | None = None,
         source_type: str = "SEEDED",
         predefined_set_id: int | None = None,
+        color_palette: str | None = None,
     ) -> str:
         """Persist a completed experiment record to SQLite.
 
@@ -187,6 +188,14 @@ class LocalStorage:
                 raise ValueError("Completed experiment data has unexpected or missing fields.")
             payload.update(completed_data)
             payload["payload_schema_version"] = 2
+        # Keep historical payloads byte-for-byte compatible: only new executions
+        # explicitly supply a palette. Older buffered records are never rewritten.
+        if color_palette is not None:
+            if color_palette not in {"plasma", "purp"}:
+                raise ValueError("Unknown color palette.")
+            if completed_data is None:
+                raise ValueError("A palette requires complete experiment data.")
+            payload["color_palette"] = color_palette
         # Reject NaN/Infinity rather than persisting non-standard JSON.
         payload_str = json.dumps(payload, allow_nan=False)
 

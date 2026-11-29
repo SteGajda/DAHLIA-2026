@@ -6,6 +6,7 @@ from typing import Final
 
 import numpy as np
 import plotly.graph_objects as go
+from plotly.colors import sequential
 
 from dahlia.services.experiment import PreparedExperiment, precision_digits
 
@@ -124,7 +125,7 @@ def build_experiment_figure(
             marker=dict(
                 size=10,
                 color=target_values,
-                colorscale=PLASMA_FIGMA,
+                colorscale=PLASMA_FIGMA if experiment.color_palette == "plasma" else sequential.Purp,
                 cmin=experiment.value_min,
                 cmax=experiment.value_max,
                 showscale=True,
@@ -144,7 +145,7 @@ def build_experiment_figure(
             marker=dict(
                 size=10,
                 color=[predicted_value],
-                colorscale=PLASMA_FIGMA,
+                colorscale=PLASMA_FIGMA if experiment.color_palette == "plasma" else sequential.Purp,
                 cmin=experiment.value_min,
                 cmax=experiment.value_max,
                 showscale=False,

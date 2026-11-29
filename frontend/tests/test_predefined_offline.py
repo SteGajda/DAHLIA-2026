@@ -117,7 +117,7 @@ def test_download_button_and_offline_catalog_after_restart(tmp_path):
             get_offline_set_catalog=AsyncMock(return_value=ApiResult(success=True, data=CATALOG)),
             get_execution_set=AsyncMock(side_effect=download))
         ctrl = SimpleNamespace(current_user=None, active_screen="setup", seed=42, dataset_name="iris", na_fraction=0.1,
-            projection_name="pca", experiment_source="PREDEFINED", predefined_selection=None, predefined_cache=cache,
+            projection_name="pca", color_palette="plasma", experiment_source="PREDEFINED", predefined_selection=None, predefined_cache=cache,
             api_client=api, is_online=True, start_experiment=AsyncMock(), generate_random_seed=Mock(),
             show_setup=Mock(), show_my_results=Mock(), show_profile=Mock(), _update_status_badge=Mock())
         ctrl.set_seed_text = lambda value: AppController.set_seed_text(ctrl, value)

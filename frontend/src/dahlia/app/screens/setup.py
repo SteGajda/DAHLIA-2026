@@ -119,6 +119,18 @@ def render_setup(controller: Any, error_message: str | None = None) -> None:
                             .classes("dahlia-field dahlia-mono")
                         )
 
+                with ui.column().classes("w-full gap-0 mt-4"):
+                    ui.label("Color palette").classes("dahlia-field-label")
+                    palette_select = (
+                        ui.select(
+                            {"plasma": "Plasma", "purp": "Purp"},
+                            value=controller.color_palette,
+                            on_change=lambda event: setattr(controller, "color_palette", str(event.value)),
+                        )
+                        .props("outlined dense options-dense")
+                        .classes("dahlia-field dahlia-mono")
+                    )
+
                 start_button = (
                     ui.button(
                         "Start Experiment",
@@ -300,6 +312,7 @@ def render_setup(controller: Any, error_message: str | None = None) -> None:
             dataset_select,
             fraction_select,
             projection_select,
+            palette_select,
             start_button,
         ],
     )

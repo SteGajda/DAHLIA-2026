@@ -30,6 +30,9 @@ def _invalid(message: str):
 
 def _canonical(payload: CompletedExperiment, user_id: int) -> str:
     data = payload.model_dump(mode='json')
+    # Adding a default key would change historical digests and break UUID retries.
+    if payload.color_palette is None:
+        data.pop('color_palette', None)
     data['user_id'] = user_id
     data['created_at'] = payload.created_at.astimezone(timezone.utc).isoformat()
     # Removed-point order is not meaningful; annotation order is meaningful.
@@ -130,6 +133,7 @@ def synchronize(db: Session, payload: CompletedExperiment, user: AppUser):
         dataset_id=dataset.dataset_id, source_type=payload.source_type,
         seed=payload.seed, predefined_set_id=payload.predefined_set_id,
         na_fraction=Decimal(str(payload.na_fraction)), projection=payload.projection,
+        color_palette=payload.color_palette,
         completed_at=payload.created_at.astimezone(timezone.utc).replace(tzinfo=None),
         app_version=payload.app_version, payload_json=canonical, payload_sha256=digest,
     )

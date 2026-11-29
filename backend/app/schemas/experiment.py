@@ -36,6 +36,7 @@ class CompletedExperiment(BaseModel):
     seed: int | None = Field(default=None, strict=True, ge=0, le=4294967295)
     na_fraction: FiniteFloat = Field(gt=0, lt=1, multiple_of=0.000001)
     projection: Literal['pca', 'tsne', 'umap']
+    color_palette: Literal['plasma', 'purp'] | None = None
     user_id: int | None = Field(default=None, strict=True, gt=0)
     app_version: str = Field(min_length=1, max_length=32)
     dataset_config: DatasetConfiguration

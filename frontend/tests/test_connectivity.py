@@ -40,7 +40,7 @@ def test_disconnect_and_recovery_preserve_experiment_and_do_not_upload(controlle
         for expected in (True, False, False, True):
             await controller.refresh_connection()
             assert controller.is_online is expected
-            assert controller.connection_label == ("Online" if expected else "Offline mode")
+            assert controller.connection_label == ("Online" if expected else "Offline")
             assert controller.experiment is experiment
             assert experiment.answers == {7: 3.5}
             assert controller.current_user is account
@@ -116,7 +116,7 @@ def test_probe_exception_is_offline_and_next_probe_can_succeed(controller):
             RuntimeError("test failure"), ApiResult(success=True),
         ])
         await controller.refresh_connection()
-        assert controller.connection_label == "Offline mode"
+        assert controller.connection_label == "Offline"
         await controller.refresh_connection()
         assert controller.is_online
     asyncio.run(run())
@@ -183,3 +183,11 @@ def test_existing_api_client_rejects_non_dahlia_health_response():
         client = ApiClient(transport=httpx.MockTransport(lambda request: httpx.Response(200, json={"unexpected": True})))
         assert not (await client.check_health()).success
     asyncio.run(run())
+
+
+def test_badge_and_profile_use_identical_offline_wording(controller):
+    from dahlia.app.components.sidebar import _format_status_badge
+    controller.is_online = False
+    assert controller.connection_label == "Offline"
+    assert ">Offline<" in _format_status_badge(False)
+    assert "Offline mode" not in _format_status_badge(False)

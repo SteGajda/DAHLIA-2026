@@ -30,7 +30,7 @@ def _format_status_badge(is_online: bool, *, checking: bool = False) -> str:
         return '<span class="dahlia-status-badge dahlia-status-offline">Checking...</span>'
     if is_online:
         return '<span class="dahlia-status-badge dahlia-status-online">Online</span>'
-    return '<span class="dahlia-status-badge dahlia-status-offline">Offline mode</span>'
+    return '<span class="dahlia-status-badge dahlia-status-offline">Offline</span>'
 
 
 def render_sidebar(controller: Any, active: str) -> None:

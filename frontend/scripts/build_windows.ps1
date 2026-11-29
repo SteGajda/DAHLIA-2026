@@ -71,10 +71,22 @@ try {
     } | ConvertTo-Json
     [System.IO.File]::WriteAllText($RuntimeConfig, $config, $Utf8)
 
+    # Build the static splash from the existing icon and the package version.
+    # Tcl/Tk is bundled by PyInstaller; recipients do not install Python/Tk.
+    Invoke-Checked $BuildPython @("-c", "import tkinter, _tkinter; tkinter.Tcl()")
+    $SplashImage = Join-Path $BuildRoot "dahlia_splash.png"
+    Invoke-Checked $BuildPython @(
+        (Join-Path $PSScriptRoot "create_splash.py"),
+        "--icon", (Join-Path $FrontendRoot "assets\dahlia.ico"),
+        "--version", $AppVersion,
+        "--output", $SplashImage
+    )
+
     $PackArguments = @(
         "-m", "PyInstaller", "--clean", "--noconfirm", "--onefile", "--noupx",
         "--name", $ArtifactName,
         "--icon", (Join-Path $FrontendRoot "assets\dahlia.ico"),
+        "--splash", $SplashImage,
         "--distpath", $DistRoot,
         "--workpath", (Join-Path $BuildRoot "work"),
         "--specpath", $BuildRoot,

@@ -227,3 +227,44 @@ def test_deactivation_does_not_bypass_definition_validation(client, sqlite_sessi
     response = client.post('/api/v1/sync/experiment', headers=headers, json=payload)
     assert response.status_code == 422, response.text
     assert count(sqlite_session, Experiment) == 0
+
+
+@pytest.mark.parametrize('palette', ['plasma', 'purp'])
+def test_palette_is_stored_and_uuid_retry_is_idempotent(client, sqlite_session, upload, palette):
+    payload, headers, _ = upload
+    payload['color_palette'] = palette
+    first = client.post('/api/v1/sync/experiment', json=payload, headers=headers)
+    assert first.status_code == 201, first.text
+    record = sqlite_session.scalar(select(Experiment))
+    assert record.color_palette == palette
+    assert json.loads(record.payload_json)['color_palette'] == palette
+    assert client.post('/api/v1/sync/experiment', json=payload, headers=headers).status_code == 200
+    payload['color_palette'] = 'purp' if palette == 'plasma' else 'plasma'
+    assert client.post('/api/v1/sync/experiment', json=payload, headers=headers).status_code == 409
+
+
+def test_legacy_digest_is_unchanged_and_old_retry_still_works(client, sqlite_session, upload):
+    from app.schemas.experiment import CompletedExperiment
+    from app.services.synchronization import _canonical
+    payload, headers, _ = upload
+    model = CompletedExperiment.model_validate(payload)
+    # Reproduce the exact pre-palette canonicalization (including old defaults).
+    old = model.model_dump(mode='json', exclude={'color_palette'})
+    old['user_id'] = payload['user_id']
+    old['created_at'] = model.created_at.astimezone(timezone.utc).isoformat()
+    old['removed_indices'] = sorted(old['removed_indices'])
+    old['metrics'] = sorted(old['metrics'], key=lambda metric: metric['Method'])
+    old_json = json.dumps(old, sort_keys=True, separators=(',', ':'), allow_nan=False)
+    assert _canonical(model, payload['user_id']) == old_json
+    assert client.post('/api/v1/sync/experiment', json=payload, headers=headers).status_code == 201
+    record = sqlite_session.scalar(select(Experiment))
+    assert record.color_palette is None
+    assert bytes(record.payload_sha256) == hashlib.sha256(old_json.encode()).digest()
+    assert 'color_palette' not in json.loads(record.payload_json)
+    assert client.post('/api/v1/sync/experiment', json=payload, headers=headers).status_code == 200
+
+
+def test_unknown_palette_cannot_be_uploaded(client, upload):
+    payload, headers, _ = upload
+    payload['color_palette'] = 'unknown'
+    assert client.post('/api/v1/sync/experiment', json=payload, headers=headers).status_code == 422

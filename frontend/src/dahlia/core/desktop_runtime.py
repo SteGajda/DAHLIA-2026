@@ -24,6 +24,20 @@ def configure_desktop_runtime() -> None:
     os.environ.setdefault("DAHLIA_API_TIMEOUT", str(config["api_timeout"]))
 
 
+def close_startup_splash() -> None:
+    """Close the bootloader splash after local UI readiness, never await the API."""
+    if not getattr(sys, "frozen", False):
+        return
+    try:
+        import pyi_splash
+        if pyi_splash.is_alive():
+            pyi_splash.close()
+    except (ImportError, OSError, RuntimeError):
+        # Splash support is optional in source mode, tests and worker processes.
+        # An unavailable splash must never prevent the main window from opening.
+        pass
+
+
 def report_startup_error() -> None:
     """Make a windowed startup failure visible without displaying secrets."""
     import traceback

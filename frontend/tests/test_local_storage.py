@@ -193,6 +193,7 @@ def test_controller_local_storage_lifecycle() -> None:
     mock_exp.predefined_set_id = None
     mock_exp.na_fraction = 0.1
     mock_exp.projection_name = "tsne"
+    mock_exp.color_palette = "plasma"
     mock_exp.answers = {5: 3.14}
     mock_exp.annotation_indices = [5]
     mock_exp.removed_indices = [5, 6]

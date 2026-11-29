@@ -26,6 +26,7 @@ dev = [
     "pytest>=8.0,<10.0",
 ]
 build = [
+    "Pillow>=10.1,<13.0",
     "pyinstaller-hooks-contrib>=2025.10",
     "pyinstaller>=6.0,<7.0",
 ]

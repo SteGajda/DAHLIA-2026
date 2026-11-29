@@ -265,7 +265,7 @@ def render_profile_view(controller: Any) -> None:
         "DEVELOPER": "Developer",
     }
     role_display = role_labels.get(role_code, role_code)
-    sync_status = getattr(controller, "connection_label", "Online" if getattr(controller, "is_online", False) else "Offline mode")
+    sync_status = getattr(controller, "connection_label", "Online" if getattr(controller, "is_online", False) else "Offline")
 
     with sidebar_page(controller, "profile", "Profile"):
         with ui.element("main").classes("dahlia-setup-main"):

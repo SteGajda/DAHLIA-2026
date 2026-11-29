@@ -7,7 +7,11 @@ if __name__ == "__main__":
     # Intercept PyInstaller child processes before NiceGUI/sklearn imports.
     freeze_support()
 
-from dahlia.core.desktop_runtime import configure_desktop_runtime, report_startup_error
+from dahlia.core.desktop_runtime import (
+    close_startup_splash,
+    configure_desktop_runtime,
+    report_startup_error,
+)
 
 try:
     configure_desktop_runtime()
@@ -17,5 +21,6 @@ try:
     if __name__ == "__main__":
         main()
 except Exception:
+    close_startup_splash()
     report_startup_error()
     raise SystemExit(1)

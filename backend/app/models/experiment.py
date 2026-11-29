@@ -135,6 +135,8 @@ class Experiment(Base):
         sa.CheckConstraint('seed IS NULL OR seed >= 0', name='CK_experiment_seed'),
         sa.CheckConstraint('na_fraction > 0 AND na_fraction < 1', name='CK_experiment_na_fraction'),
         sa.CheckConstraint("projection IN ('pca', 'tsne', 'umap')", name='CK_experiment_projection'),
+        sa.CheckConstraint("color_palette IS NULL OR color_palette IN ('plasma', 'purp')",
+                           name='CK_experiment_color_palette'),
         {'schema': 'dahlia'},
     )
     experiment_id: Mapped[int] = _identity()
@@ -146,6 +148,8 @@ class Experiment(Base):
     predefined_set_id: Mapped[int | None] = mapped_column(sa.BigInteger)
     na_fraction: Mapped[Decimal] = mapped_column(sa.Numeric(9, 6))
     projection: Mapped[str] = mapped_column(sa.Unicode(32))
+    # NULL denotes an execution from before palette selection (legacy Plasma).
+    color_palette: Mapped[str | None] = mapped_column(sa.Unicode(32))
     completed_at: Mapped[datetime] = mapped_column(_timestamp())
     synced_at: Mapped[datetime] = mapped_column(_timestamp(), server_default=_DatabaseUtcNow())
     app_version: Mapped[str] = mapped_column(sa.Unicode(32))

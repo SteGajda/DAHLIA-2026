@@ -11,6 +11,7 @@ from nicegui import app, native as native_window, ui
 
 from dahlia.app.controller import AppController
 from dahlia.app.theme import APP_CSS, ESCAPE_AND_EXIT_GUARD
+from dahlia.core.desktop_runtime import close_startup_splash
 from dahlia.services.config import APP_VERSION
 
 # Native-window configuration must be outside the main guard because NiceGUI
@@ -33,6 +34,9 @@ def root() -> None:
     root_container = ui.column().classes("dahlia-root gap-0")
     controller = AppController(root_container)
     controller.show_setup(reset_defaults=True)
+    # Client-owned timers run only after the local browser has connected.
+    # Create this after Setup, which clears root while rendering the screen.
+    ui.timer(0.05, close_startup_splash, once=True)
 
 
 def main(*, native: bool | None = None, port: int | None = None) -> None:

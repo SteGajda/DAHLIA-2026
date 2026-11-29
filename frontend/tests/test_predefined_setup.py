@@ -48,7 +48,7 @@ def test_setup_select_refresh_offline_and_late_responses_preserve_seeded_mode():
     async def scenario():
         api = SimpleNamespace(base_url="http://test", get_offline_set_catalog=AsyncMock(return_value=ApiResult(success=True, data={"catalog_id": "a"*64, "sets": AVAILABLE})))
         ctrl = SimpleNamespace(current_user=None, active_screen="setup", seed=42, dataset_name="iris",
-            na_fraction=0.2, projection_name="pca", experiment_source="SEEDED", predefined_selection=None,
+            na_fraction=0.2, projection_name="pca", color_palette="plasma", experiment_source="SEEDED", predefined_selection=None,
             is_online=True, api_client=api, predefined_cache=PredefinedCache(LocalStorage(":memory:")), start_experiment=AsyncMock(), generate_random_seed=Mock(),
             show_setup=Mock(), show_my_results=Mock(), show_profile=Mock(), _update_status_badge=Mock())
         ctrl.set_seed_text = lambda value: AppController.set_seed_text(ctrl, value)
@@ -60,7 +60,11 @@ def test_setup_select_refresh_offline_and_late_responses_preserve_seeded_mode():
             toggle = next(e for e in controls if isinstance(e, ui.toggle))
             sets = next(e for e in controls if isinstance(e, ui.select) and e.props.get("label") == "Predefined set")
             selects = [e for e in controls if isinstance(e, ui.select) and e is not sets]
-            dataset, fraction, projection = selects
+            dataset, fraction, projection, palette = selects
+            assert palette.value == "plasma"
+            with user:
+                palette.value = "purp"
+            assert ctrl.color_palette == "purp"
             start = ctrl.setup_elements["start_button"]
             assert start.enabled and dataset.value == "iris"
             with user:

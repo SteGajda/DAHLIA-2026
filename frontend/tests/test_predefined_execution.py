@@ -121,7 +121,7 @@ def test_invalid_bundle_cannot_execute(field, value):
 def controller(data):
     ctrl = SimpleNamespace(_preparing_experiment=False, setup_elements={"source_toggle": SimpleNamespace(value="PREDEFINED")},
         experiment_source="PREDEFINED", predefined_selection=CatalogSet(8, 1, "iris", 0.2, True),
-        active_screen="setup", _setup_screen_marker=object(), seed=42, na_fraction=0.1, dataset_name="iris", projection_name="pca",
+        active_screen="setup", _setup_screen_marker=object(), seed=42, na_fraction=0.1, dataset_name="iris", projection_name="pca", color_palette="plasma",
         predefined_cache=PredefinedCache(LocalStorage(":memory:")),
         api_client=SimpleNamespace(base_url="http://test", get_execution_set=AsyncMock(return_value=ApiResult(success=True, data=data))),
         _set_exit_guard=Mock(), _update_status_badge=Mock(), show_setup=Mock(), show_experiment=Mock())

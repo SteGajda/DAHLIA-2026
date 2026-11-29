@@ -64,6 +64,7 @@ class AppController:
         self.dataset_name = "iris"
         self.na_fraction = 0.1
         self.projection_name = "tsne"
+        self.color_palette = "plasma"
 
         self.experiment: PreparedExperiment | None = None
         self.prediction_future: Future | None = None
@@ -146,6 +147,7 @@ class AppController:
             self.dataset_name = "iris"
             self.na_fraction = 0.1
             self.projection_name = "tsne"
+            self.color_palette = "plasma"
         self.active_screen = "setup"
         self.experiment = None
         self.prediction_future = None
@@ -248,6 +250,7 @@ class AppController:
         elif mode != "PREDEFINED":
             return
         seed, fraction, dataset_name, projection = self.seed, self.na_fraction, self.dataset_name, self.projection_name
+        color_palette = self.color_palette
         marker = getattr(self, "_setup_screen_marker", None)
         def current():
             return self.active_screen == "setup" and getattr(self, "_setup_screen_marker", None) is marker
@@ -291,6 +294,7 @@ class AppController:
                 raise ValueError("This dataset has no method configuration in this application version.")
             experiment = await asyncio.to_thread(
                 prepare_experiment, DATASETS[dataset_name], seed, fraction, projection,
+                color_palette=color_palette,
                 **({"predefined_bundle": bundle} if bundle is not None else {}),
             )
             if not current():
@@ -551,6 +555,7 @@ class AppController:
             predefined_set_id=self.experiment.predefined_set_id,
             na_fraction=self.experiment.na_fraction,
             projection=self.experiment.projection_name,
+            color_palette=self.experiment.color_palette,
             results_df=self.results.copy(),
             answers=answers,
             annotation_indices=annotation_indices,
@@ -607,6 +612,7 @@ class AppController:
                         "predefined_set_id": exp.get("predefined_set_id"),
                         "na_fraction": exp["na_fraction"],
                         "projection": exp["projection"],
+                        "color_palette": exp.get("payload", {}).get("color_palette") or "plasma",
                         "method": str(row.Method),
                         "MAE": float(row.MAE),
                         "RMSE": float(row.RMSE),
@@ -652,6 +658,7 @@ class AppController:
                         "predefined_set_id": exp.get("predefined_set_id"),
                         "na_fraction": exp["na_fraction"],
                         "projection": exp["projection"],
+                        "color_palette": exp.get("payload", {}).get("color_palette") or "plasma",
                         "annotation_index": idx,
                         "human_answer": answers.get(idx),
                     }
@@ -705,7 +712,7 @@ class AppController:
     def connection_label(self) -> str:
         if not self._connection_checked:
             return "Checking..."
-        return "Online" if self.is_online else "Offline mode"
+        return "Online" if self.is_online else "Offline"
 
     def _update_status_badge(self) -> None:
         """Update only live connection labels, without rebuilding the screen."""

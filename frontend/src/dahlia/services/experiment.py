@@ -49,6 +49,7 @@ class PreparedExperiment:
     answers: dict[int, float] = field(default_factory=dict)
     source_type: str = "SEEDED"
     predefined_set_id: int | None = None
+    color_palette: str = "plasma"
 
     @property
     def current_step(self) -> int:
@@ -216,8 +217,11 @@ def prepare_experiment(
     projection_name: str,
     *,
     predefined_bundle: dict | None = None,
+    color_palette: str = "plasma",
 ) -> PreparedExperiment:
     """Build all deterministic data needed by the active experiment screen."""
+    if color_palette not in {"plasma", "purp"}:
+        raise ValueError("Unknown color palette.")
     if predefined_bundle is None:
         original = load_dataset(config)
         removed, annotations = ExperimentSampler(seed).select_experiment_points(
@@ -252,6 +256,7 @@ def prepare_experiment(
         seed=seed,
         na_fraction=na_fraction,
         projection_name=projection_name,
+        color_palette=color_palette,
         original=original,
         incomplete=incomplete,
         coordinates=coordinates,

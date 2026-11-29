@@ -10,6 +10,9 @@ READ_ROLES = {"USER_PLUS", "RESEARCHER", "DEVELOPER"}
 def render_database_access(controller: Any) -> None:
     user = controller.current_user or {}
     role = str(user.get("role", "USER")).upper()
+    # USER has no SQL-access section. USER+ retains its core SQL capability.
+    if role == "USER":
+        return
     owner = user.get("user_id")
     ui.separator().classes("my-4")
     ui.label("Database access (SSMS)").classes("text-base font-medium mb-2")
