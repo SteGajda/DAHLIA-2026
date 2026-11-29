@@ -15,7 +15,9 @@ from dahlia.services.config import APP_VERSION
 
 # Native-window configuration must be outside the main guard because NiceGUI
 # launches the window in a separate process.
-app.native.window_args["resizable"] = False
+# Keep the Windows title bar and start maximized, rather than in fullscreen.
+app.native.window_args["resizable"] = True
+app.native.window_args["maximized"] = True
 
 
 def root() -> None:
@@ -58,7 +60,7 @@ def main(*, native: bool | None = None, port: int | None = None) -> None:
     if getattr(sys, "frozen", False):
         run_kwargs["host"] = "127.0.0.1"
     if is_native:
-        run_kwargs["fullscreen"] = True
+        run_kwargs["fullscreen"] = False
 
     ui.run(root=root, **run_kwargs)
 
