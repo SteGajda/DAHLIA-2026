@@ -117,19 +117,35 @@ def render_login(controller: Any, error: str | None = None) -> None:
 
                 error_label = ui.label("").classes("text-xs text-red-700 mt-2")
                 error_label.set_visibility(False)
+                login_pending = False
 
                 async def do_login() -> None:
-                    error_label.set_visibility(False)
-                    msg = await controller.do_login(
-                        email_input.value or "", password_input.value or ""
-                    )
-                    if msg:
-                        error_label.set_text(msg)
-                        error_label.set_visibility(True)
-                    else:
-                        controller.show_profile()
+                    nonlocal login_pending
+                    if login_pending or login_button.is_deleted:
+                        return
+                    login_pending = True
+                    login_button.disable()
+                    login_button.props("loading")
+                    try:
+                        error_label.set_visibility(False)
+                        msg = await controller.do_login(
+                            email_input.value or "", password_input.value or ""
+                        )
+                        # Navigation may have removed this form while awaiting the API.
+                        if login_button.is_deleted:
+                            return
+                        if msg:
+                            error_label.set_text(msg)
+                            error_label.set_visibility(True)
+                        else:
+                            controller.show_profile()
+                    finally:
+                        login_pending = False
+                        if not login_button.is_deleted:
+                            login_button.props(remove="loading")
+                            login_button.enable()
 
-                ui.button("Log in", on_click=do_login).classes(
+                login_button = ui.button("Log in", on_click=do_login).classes(
                     "dahlia-primary-btn w-full mt-5"
                 )
 
