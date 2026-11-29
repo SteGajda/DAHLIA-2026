@@ -24,8 +24,10 @@ def _open_exit_dialog() -> None:
     dialog.open()
 
 
-def _format_status_badge(is_online: bool) -> str:
+def _format_status_badge(is_online: bool, *, checking: bool = False) -> str:
     """Format connection status badge HTML."""
+    if checking:
+        return '<span class="dahlia-status-badge dahlia-status-offline">Checking...</span>'
     if is_online:
         return '<span class="dahlia-status-badge dahlia-status-online">Online</span>'
     return '<span class="dahlia-status-badge dahlia-status-offline">Offline mode</span>'
@@ -50,7 +52,9 @@ def render_sidebar(controller: Any, active: str) -> None:
                 ui.label("DAHLIA").classes("dahlia-brand")
                 ui.label(APP_VERSION).classes("dahlia-version")
             is_online = bool(getattr(controller, "is_online", False))
-            status_badge = ui.html(_format_status_badge(is_online), sanitize=False)
+            status_badge = ui.html(_format_status_badge(
+                is_online, checking=getattr(controller, "connection_label", "") == "Checking...",
+            ), sanitize=False)
             controller._status_badge = status_badge
 
 

@@ -15,6 +15,7 @@ from nicegui import context, ui
 
 from dahlia.core.api_client import ApiClient
 from dahlia.app.components.chart import PLOTLY_CONFIG, build_experiment_figure
+from dahlia.app.components.sidebar import _format_status_badge
 from dahlia.app.screens.experiment import render_experiment
 from dahlia.app.screens.my_results import render_my_results
 from dahlia.app.screens.admin import render_admin
@@ -80,12 +81,22 @@ class AppController:
         self.local_experiments: list[dict] = self.storage.get_experiments()
         self.current_user: dict | None = None
         self.api_client: ApiClient = ApiClient()
-        self.is_online: bool = False
+        self._is_online = False
+        self._connection_checked = False
+        self._checking_connection = False
+        self._connection_revision = 0
+        self._connection_timer: Any | None = None
         self._sync_in_progress = False
         self.last_sync_error: str | None = None
 
         if self._client is not None:
-            ui.timer(0.05, self.startup_check, once=True)
+            # Keep these outside root: changing screens clears root and its timers.
+            # NiceGUI cancels client-owned timers when the client is deleted.
+            with self._client.content:
+                ui.timer(0.05, self.startup_check, once=True)
+                self._connection_timer = ui.timer(
+                    10.0, self.refresh_connection, immediate=False,
+                )
 
     def _stop_monitor(self) -> None:
         if self.monitor_timer is not None:
@@ -678,24 +689,63 @@ class AppController:
         }
         # Anonymous records stay anonymous until explicitly assigned in My Results.
 
+    @property
+    def is_online(self) -> bool:
+        return self._is_online
+
+    @is_online.setter
+    def is_online(self, value: bool) -> None:
+        # An API operation supersedes any health check started before it.
+        self._connection_revision += 1
+        self._is_online = bool(value)
+        self._connection_checked = True
+        self._update_status_badge()
+
+    @property
+    def connection_label(self) -> str:
+        if not self._connection_checked:
+            return "Checking..."
+        return "Online" if self.is_online else "Offline mode"
+
     def _update_status_badge(self) -> None:
-        """Update connection status badge in sidebar if rendered."""
+        """Update only live connection labels, without rebuilding the screen."""
         badge = getattr(self, "_status_badge", None)
-        if badge is not None:
+        if badge is not None and not badge.is_deleted:
             try:
-                badge.content = (
-                    '<span class="dahlia-status-badge dahlia-status-online">Online</span>'
-                    if self.is_online
-                    else '<span class="dahlia-status-badge dahlia-status-offline">Offline mode</span>'
+                content = _format_status_badge(
+                    self.is_online, checking=not self._connection_checked,
                 )
+                if badge.content != content:
+                    badge.content = content
             except Exception:
-                pass
+                LOGGER.debug("Could not update connection badge", exc_info=True)
+        label = getattr(self, "_profile_connection_status", None)
+        if label is not None and not label.is_deleted and label.text != self.connection_label:
+            label.set_text(self.connection_label)
+
+    async def refresh_connection(self) -> None:
+        """Probe API liveness with a three-second total deadline; never upload."""
+        if self._checking_connection:
+            return
+        self._checking_connection = True
+        revision = self._connection_revision
+        try:
+            try:
+                health = await asyncio.wait_for(self.api_client.check_health(), timeout=3.0)
+                online = health.success
+            except TimeoutError:
+                online = False
+            except Exception:
+                LOGGER.debug("API health check failed", exc_info=True)
+                online = False
+            if revision == self._connection_revision:
+                self.is_online = online
+        finally:
+            self._checking_connection = False
 
     async def startup_check(self) -> None:
         """Verify API connectivity and attempt silent auto-login via stored refresh token."""
-        health = await self.api_client.check_health()
-        self.is_online = health.success
-        self._update_status_badge()
+        await self.refresh_connection()
 
         if self.is_online and self.current_user is None:
             res = await self.api_client.auto_login()

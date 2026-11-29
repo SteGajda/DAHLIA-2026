@@ -265,7 +265,7 @@ def render_profile_view(controller: Any) -> None:
         "DEVELOPER": "Developer",
     }
     role_display = role_labels.get(role_code, role_code)
-    sync_status = "Online" if getattr(controller, "is_online", False) else "Offline mode"
+    sync_status = getattr(controller, "connection_label", "Online" if getattr(controller, "is_online", False) else "Offline mode")
 
     with sidebar_page(controller, "profile", "Profile"):
         with ui.element("main").classes("dahlia-setup-main"):
@@ -282,7 +282,7 @@ def render_profile_view(controller: Any) -> None:
                             f"Yes — index: {user.get('index_no') or '–'}",
                         )
                     _info_row("Local experiments", str(local_count))
-                    _info_row("Sync status", sync_status)
+                    controller._profile_connection_status = _info_row("Sync status", sync_status)
                     _info_row("Email verification", "Verified" if user.get("is_email_verified") else "Not verified")
 
                 if not user.get("is_email_verified"):
@@ -392,8 +392,8 @@ async def _do_register(
         controller.show_login()
 
 
-def _info_row(label: str, value: str) -> None:
+def _info_row(label: str, value: str) -> Any:
     """Render a single key–value info pair in the profile view."""
     with ui.row().classes("w-full items-baseline gap-3"):
         ui.label(f"{label}:").classes("dahlia-profile-info-label")
-        ui.label(value).classes("text-sm")
+        return ui.label(value).classes("text-sm")
